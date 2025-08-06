@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Expense Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .expense-card {
+            transition: transform 0.2s ease-in-out;
+        }
+        .expense-card:hover {
+            transform: translateY(-2px);
+        }
+        .status-pending { 
+            background-color: #fef3c7; 
+            color: #92400e; 
+        }
+        .status-approved { 
+            background-color: #d1fae5; 
+            color: #065f46; 
+        }
+        .status-rejected { 
+            background-color: #fee2e2; 
+            color: #991b1b; 
+        }
+        .status-flagged { 
+            background-color: #fef2f2; 
+            color: #dc2626; 
+        }
+        .status-justification_requested { 
+            background-color: #fef3c7; 
+            color: #d97706; 
+        }
+        .category-travel { 
+            background-color: #dbeafe; 
+            color: #1e40af; 
+        }
+        .category-meals { 
+            background-color: #fed7aa; 
+            color: #9a3412; 
+        }
+        .category-office { 
+            background-color: #e9d5ff; 
+            color: #7c3aed; 
+        }
+        .category-transport { 
+            background-color: #e0e7ff; 
+            color: #3730a3; 
+        }
+        .category-other { 
+            background-color: #f3f4f6; 
+            color: #374151; 
+        }
+        #loginModal.hidden {
+            display: none;
+        }
+        .admin-only {
+            display: none;
+        }
+        .admin-only.show {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-lg max-w-md w-full p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">
+                    <i class="fas fa-receipt text-blue-600 mr-2"></i>
+                    Expense Tracker Login
+                </h2>
+                
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" id="loginUsername" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="loginPassword" required 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                </form>
+                
+                <div class="mt-4 text-sm text-gray-600 text-center">
+                    <p><strong>Demo Credentials:</strong></p>
+                    <p>Admin: admin / admin123</p>
+                    <p>Employee: john.doe / employee123</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-receipt text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-800">Expense Tracker</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="policiesBtn" class="admin-only bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-cog mr-2"></i>Policies
+                    </button>
+                    <button id="exportBtn" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-download mr-2"></i>Export CSV
+                    </button>
+                    <div class="text-sm text-gray-600">
+                        Welcome, <span id="currentUser" class="font-semibold"></span>
+                        <span id="userRole" class="ml-2 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs"></span>
+                    </div>
+                    <button id="logoutBtn" class="text-red-600 hover:text-red-800">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Dashboard Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-blue-100 rounded-lg">
+                        <i class="fas fa-dollar-sign text-blue-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Total Expenses</p>
+                        <p id="totalExpenses" class="text-2xl font-bold text-gray-900">$0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-yellow-100 rounded-lg">
+                        <i class="fas fa-clock text-yellow-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Pending Approval</p>
+                        <p id="pendingCount" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-green-100 rounded-lg">
+                        <i class="fas fa-check text-green-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Approved</p>
+                        <p id="approvedCount" class="text-2xl font-bold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-purple-100 rounded-lg">
+                        <i class="fas fa-chart-line text-purple-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">This Month</p>
+                        <p id="monthlyTotal" class="text-2xl font-bold text-gray-900">$0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Expense Form -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-bold text-gray-900 mb-4">
+                        <i class="fas fa-plus-circle text-blue-600 mr-2"></i>Add New Expense
+                    </h2>
+                    
+                    <form id="expenseForm" class="space-y-4" enctype="multipart/form-data">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <input type="text" id="description" required 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                            <input type="number" id="amount" step="0.01" required 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <select id="category" required 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Select Category</option>
+                                <option value="travel">Travel</option>
+                                <option value="meals">Meals & Entertainment</option>
+                                <option value="office">Office Supplies</option>
+                                <option value="transport">Transportation</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="expenseDate" required 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Receipt (Optional)</label>
+                            <input type="file" id="receipt" name="receipt" accept="image/*,.pdf" 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <button type="submit" 
+                                class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-plus mr-2"></i>Add Expense
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Budget Overview -->
+                <div class="bg-white rounded-lg shadow p-6 mt-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">
+                        <i class="fas fa-chart-pie text-green-600 mr-2"></i>Budget Overview
+                    </h3>
+                    <canvas id="budgetChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Expense List -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-lg font-bold text-gray-900">
+                                <i class="fas fa-list text-blue-600 mr-2"></i>Recent Expenses
+                            </h2>
+                            <div class="flex space-x-2">
+                                <select id="statusFilter" class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                                    <option value="">All Status</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                    <option value="flagged">Flagged</option>
+                                </select>
+                                <select id="categoryFilter" class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                                    <option value="">All Categories</option>
+                                    <option value="travel">Travel</option>
+                                    <option value="meals">Meals</option>
+                                    <option value="office">Office</option>
+                                    <option value="transport">Transport</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="expenseList" class="divide-y divide-gray-200">
+                        <!-- Expense items will be dynamically populated here -->
+                    </div>
+                </div>
+
+                <!-- Analytics Charts -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Category Breakdown</h3>
+                        <canvas id="categoryChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Monthly Trends</h3>
+                        <canvas id="monthlyChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Policy Management Modal -->
+    <div id="policyModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-lg max-w-4xl w-full p-6 max-h-screen overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-900">
+                        <i class="fas fa-cog text-purple-600 mr-2"></i>Policy & Budget Management
+                    </h3>
+                    <button id="closePolicyModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Policy Settings -->
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Policy Settings</h4>
+                        <div id="policySettings" class="space-y-4">
+                            <!-- Policies will be loaded here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Budget Limits -->
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Budget Limits</h4>
+                        <div id="budgetLimits" class="space-y-4">
+                            <!-- Budget limits will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Approval Modal -->
+    <div id="approvalModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg shadow-lg max-w-lg w-full p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Expense Review</h3>
+                <div id="modalExpenseDetails" class="mb-4"></div>
+                
+                <!-- Action Buttons -->
+                <div class="space-y-3">
+                    <!-- Primary Actions -->
+                    <div class="flex space-x-3">
+                        <button id="approveBtn" class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700">
+                            <i class="fas fa-check mr-2"></i>Approve
+                        </button>
+                        <button id="rejectBtn" class="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700">
+                            <i class="fas fa-times mr-2"></i>Reject
+                        </button>
+                    </div>
+                    
+                    <!-- Secondary Actions for Policy Violations -->
+                    <div id="policyActions" class="hidden">
+                        <button id="requestJustificationBtn" class="w-full bg-yellow-600 text-white py-2 px-4 rounded-md hover:bg-yellow-700 mb-2">
+                            <i class="fas fa-question-circle mr-2"></i>Request Justification
+                        </button>
+                    </div>
+                    
+                    <!-- Justification Request Form -->
+                    <div id="justificationForm" class="hidden bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Request justification from employee:
+                        </label>
+                        <textarea id="justificationMessage" rows="3" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-500 text-sm"
+                                placeholder="Please explain why this expense exceeded the policy limit..."></textarea>
+                        <div class="flex space-x-2 mt-3">
+                            <button id="sendJustificationBtn" class="bg-yellow-600 text-white py-1 px-3 rounded text-sm hover:bg-yellow-700">
+                                <i class="fas fa-paper-plane mr-1"></i>Send Request
+                            </button>
+                            <button id="cancelJustificationBtn" class="bg-gray-500 text-white py-1 px-3 rounded text-sm hover:bg-gray-600">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Rejection Form -->
+                    <div id="rejectionForm" class="hidden bg-red-50 p-4 rounded-lg border border-red-200">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Reason for rejection:
+                        </label>
+                        <textarea id="rejectionReason" rows="3" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 text-sm"
+                                placeholder="Please provide a reason for rejecting this expense..."></textarea>
+                        <div class="flex space-x-2 mt-3">
+                            <button id="confirmRejectBtn" class="bg-red-600 text-white py-1 px-3 rounded text-sm hover:bg-red-700">
+                                <i class="fas fa-times mr-1"></i>Confirm Rejection
+                            </button>
+                            <button id="cancelRejectBtn" class="bg-gray-500 text-white py-1 px-3 rounded text-sm hover:bg-gray-600">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Close Button -->
+                    <div class="pt-2 border-t border-gray-200">
+                        <button id="closeModal" class="w-full bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700">
+                            <i class="fas fa-times mr-2"></i>Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

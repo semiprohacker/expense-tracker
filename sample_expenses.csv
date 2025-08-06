@@ -1,0 +1,11 @@
+Date,Description,Amount,Category,Status,Submitted By,Policy Violations
+2025-08-05,"Client lunch at The Steakhouse",125.5,meals,flagged,"john.doe","Daily meal limit exceeded ($75)"
+2025-08-03,"Flight to New York for conference",650,travel,approved,"john.doe","Travel expense over $500 requires pre-approval"
+2025-08-01,"Office supplies - printer paper",45.99,office,approved,"john.doe",
+2025-08-03,"Taxi to airport",35,transport,approved,"john.doe",
+2025-08-04,"Weekend training materials",89.99,office,flagged,"john.doe","Weekend expense requires justification"
+2025-08-05,"Team building lunch",156.8,meals,pending,"manager","Daily meal limit exceeded ($75)"
+2025-08-02,"Software license renewal",299.99,office,approved,"manager","Office expense over daily limit"
+2025-08-03,"Hotel accommodation - NYC",289,travel,approved,"john.doe",
+2025-08-02,"Business dinner with clients",89.75,meals,approved,"manager","Daily meal limit exceeded ($75)"
+2025-07-28,"Conference registration fee",450,travel,approved,"john.doe",
